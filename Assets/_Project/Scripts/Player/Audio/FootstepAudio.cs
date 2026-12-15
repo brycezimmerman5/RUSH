@@ -11,7 +11,7 @@ namespace Rush.Player
     public class FootstepAudio : MonoBehaviour
     {
         [SerializeField] private FirstPersonMotor motor;
-        [Tooltip("Defaults to an AudioSource on this GameObject.")]
+        [Tooltip("Defaults to an AudioSource on this GameObject, adding a 2D one if there is none.")]
         [SerializeField] private AudioSource audioSource;
         [Tooltip("Used on surfaces without a FootstepSurface.")]
         [SerializeField] private FootstepSoundSet defaultSounds;
@@ -56,13 +56,21 @@ namespace Rush.Player
         {
             if (motor == null)
                 motor = GetComponentInParent<FirstPersonMotor>();
-            if (audioSource == null)
-                audioSource = GetComponent<AudioSource>();
-            if (motor == null || audioSource == null)
+            if (audioSource == null && !TryGetComponent(out audioSource))
+                audioSource = CreateAudioSource();
+            if (motor == null)
             {
-                Debug.LogError($"{nameof(FootstepAudio)}: needs a {nameof(FirstPersonMotor)} and an AudioSource.", this);
+                Debug.LogError($"{nameof(FootstepAudio)}: needs a {nameof(FirstPersonMotor)}.", this);
                 enabled = false;
             }
+        }
+
+        private AudioSource CreateAudioSource()
+        {
+            var source = gameObject.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.spatialBlend = 0f;
+            return source;
         }
 
         private void OnEnable()
