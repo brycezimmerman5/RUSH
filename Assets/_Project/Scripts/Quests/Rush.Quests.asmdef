@@ -1,0 +1,18 @@
+{
+    "name": "Rush.Quests",
+    "rootNamespace": "Rush.Quests",
+    "references": [
+        "Rush.Interaction",
+        "Rush.NPCs",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

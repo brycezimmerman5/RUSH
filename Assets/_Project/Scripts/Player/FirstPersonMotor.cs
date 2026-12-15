@@ -91,6 +91,7 @@ namespace Rush.Player
         public float WalkSpeed => walkSpeed;
         public float SprintSpeed => sprintSpeed;
         public float CrouchSpeed => crouchSpeed;
+        public Transform CameraRoot => cameraRoot;
 
         private const float ProbeLift = 0.05f;
 
@@ -104,6 +105,7 @@ namespace Rush.Player
         private float airTime;
         private bool isJumping;
         private bool crouchToggled;
+        private float standingEyeHeight;
 
         private void Reset()
         {
@@ -134,7 +136,18 @@ namespace Rush.Player
             // A non-zero minimum move distance swallows small per-frame moves and makes grounding flicker.
             controller.minMoveDistance = 0f;
             controller.stepOffset = Mathf.Min(controller.stepOffset, crouchHeight - controller.radius);
+            standingEyeHeight = standingHeight - eyeOffsetFromTop;
             SetHeight(standingHeight);
+        }
+
+        /// <summary>
+        /// Standing eye height in metres above the feet. Crouch lowers the camera by the same amount the capsule shrinks.
+        /// </summary>
+        public void SetStandingEyeHeight(float eyeHeight)
+        {
+            standingEyeHeight = Mathf.Max(0.05f, eyeHeight);
+            if (controller != null)
+                SetHeight(CurrentHeight > 0f ? CurrentHeight : standingHeight);
         }
 
         private void Update()
@@ -380,7 +393,8 @@ namespace Rush.Player
             if (cameraRoot != null)
             {
                 Vector3 local = cameraRoot.localPosition;
-                local.y = Mathf.Max(0f, height - eyeOffsetFromTop);
+                float crouchDrop = standingHeight - height;
+                local.y = Mathf.Max(0.05f, standingEyeHeight - crouchDrop);
                 cameraRoot.localPosition = local;
             }
         }

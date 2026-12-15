@@ -1,0 +1,17 @@
+{
+    "name": "Rush.NPCs",
+    "rootNamespace": "Rush.NPCs",
+    "references": [
+        "Rush.Interaction",
+        "Rush.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

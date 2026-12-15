@@ -15,7 +15,7 @@ namespace Rush.Player
     public class FirstPersonInput : MonoBehaviour
     {
 #if RUSH_INPUT_SYSTEM && ENABLE_INPUT_SYSTEM
-        [Tooltip("Optional. Actions are looked up by name (Move, Look, Jump, Sprint, Crouch) in the map below, " +
+        [Tooltip("Optional. Actions are looked up by name (Move, Look, Jump, Sprint, Crouch, Interact) in the map below, " +
                  "which matches the InputSystem_Actions asset from Unity 6 templates. Missing actions fall back to built-in bindings.")]
         [SerializeField] private InputActionAsset actions;
         [SerializeField] private string actionMapName = "Player";
@@ -35,8 +35,15 @@ namespace Rush.Player
         public bool SprintHeld { get; private set; }
         public bool CrouchPressed { get; private set; }
         public bool CrouchHeld { get; private set; }
+        public bool InteractPressed { get; private set; }
 
         public bool CursorLocked => Cursor.lockState == CursorLockMode.Locked;
+
+        /// <summary>
+        /// While true, movement, look, jump, sprint and crouch read as idle and the cursor stays free for UI.
+        /// Interact still works so the player can back out.
+        /// </summary>
+        public bool GameplayInputBlocked { get; private set; }
 
 #if RUSH_INPUT_SYSTEM && ENABLE_INPUT_SYSTEM
         private InputAction moveAction;
@@ -44,6 +51,7 @@ namespace Rush.Player
         private InputAction jumpAction;
         private InputAction sprintAction;
         private InputAction crouchAction;
+        private InputAction interactAction;
         private InputActionMap defaultMap;
 
         private void Awake()
@@ -58,6 +66,7 @@ namespace Rush.Player
                     jumpAction = map.FindAction("Jump");
                     sprintAction = map.FindAction("Sprint");
                     crouchAction = map.FindAction("Crouch");
+                    interactAction = map.FindAction("Interact");
                 }
                 else
                 {
@@ -65,7 +74,8 @@ namespace Rush.Player
                 }
             }
 
-            if (moveAction == null || lookAction == null || jumpAction == null || sprintAction == null || crouchAction == null)
+            if (moveAction == null || lookAction == null || jumpAction == null || sprintAction == null || crouchAction == null ||
+                interactAction == null)
             {
                 defaultMap = CreateDefaultMap();
                 moveAction ??= defaultMap.FindAction("Move");
@@ -73,6 +83,7 @@ namespace Rush.Player
                 jumpAction ??= defaultMap.FindAction("Jump");
                 sprintAction ??= defaultMap.FindAction("Sprint");
                 crouchAction ??= defaultMap.FindAction("Crouch");
+                interactAction ??= defaultMap.FindAction("Interact");
             }
         }
 
@@ -83,6 +94,7 @@ namespace Rush.Player
             jumpAction?.Enable();
             sprintAction?.Enable();
             crouchAction?.Enable();
+            interactAction?.Enable();
         }
 
         private void OnDisable()
@@ -92,6 +104,7 @@ namespace Rush.Player
             jumpAction?.Disable();
             sprintAction?.Disable();
             crouchAction?.Disable();
+            interactAction?.Disable();
             ClearState();
         }
 
@@ -131,6 +144,9 @@ namespace Rush.Player
             crouch.AddBinding("<Keyboard>/c");
             crouch.AddBinding("<Gamepad>/buttonEast");
 
+            InputAction interact = map.AddAction("Interact", InputActionType.Button, "<Keyboard>/e");
+            interact.AddBinding("<Gamepad>/buttonNorth");
+
             return map;
         }
 
@@ -147,6 +163,7 @@ namespace Rush.Player
             SprintHeld = sprintAction.IsPressed();
             CrouchPressed = crouchAction.WasPressedThisFrame();
             CrouchHeld = crouchAction.IsPressed();
+            InteractPressed = interactAction.WasPressedThisFrame();
         }
 
         private static bool ReleaseCursorPressed() =>
@@ -175,6 +192,7 @@ namespace Rush.Player
             SprintHeld = Input.GetKey(KeyCode.LeftShift);
             CrouchPressed = Input.GetKeyDown(KeyCode.LeftControl) || Input.GetKeyDown(KeyCode.C);
             CrouchHeld = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.C);
+            InteractPressed = Input.GetKeyDown(KeyCode.E);
         }
 
         private static bool ReleaseCursorPressed() => Input.GetKeyDown(KeyCode.Escape);
@@ -199,12 +217,18 @@ namespace Rush.Player
 
         private void Update()
         {
-            if (CursorLocked && ReleaseCursorPressed())
-                SetCursorLocked(false);
-            else if (!CursorLocked && lockCursorOnStart && CaptureCursorPressed())
-                SetCursorLocked(true);
+            if (!GameplayInputBlocked)
+            {
+                if (CursorLocked && ReleaseCursorPressed())
+                    SetCursorLocked(false);
+                else if (!CursorLocked && lockCursorOnStart && CaptureCursorPressed())
+                    SetCursorLocked(true);
+            }
 
             ReadInput();
+
+            if (GameplayInputBlocked)
+                ClearGameplayState();
         }
 
         public void SetCursorLocked(bool locked)
@@ -213,7 +237,31 @@ namespace Rush.Player
             Cursor.visible = !locked;
         }
 
+        /// <summary>Blocks gameplay input and frees the cursor (e.g. for a conversation), or restores both.</summary>
+        public void SetGameplayInputBlocked(bool blocked)
+        {
+            if (GameplayInputBlocked == blocked)
+                return;
+
+            GameplayInputBlocked = blocked;
+            if (blocked)
+            {
+                ClearGameplayState();
+                SetCursorLocked(false);
+            }
+            else if (lockCursorOnStart)
+            {
+                SetCursorLocked(true);
+            }
+        }
+
         private void ClearState()
+        {
+            ClearGameplayState();
+            InteractPressed = false;
+        }
+
+        private void ClearGameplayState()
         {
             Move = Vector2.zero;
             Look = Vector2.zero;

@@ -1,0 +1,17 @@
+{
+    "name": "Rush.Interaction",
+    "rootNamespace": "Rush.Interaction",
+    "references": [
+        "Rush.Player",
+        "Rush.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -50,6 +50,7 @@ namespace Rush.Player.Editor
             Undo.AddComponent<FirstPersonInput>(player);
             var look = Undo.AddComponent<FirstPersonLook>(player);
             var motor = Undo.AddComponent<FirstPersonMotor>(player);
+            Undo.AddComponent<FirstPersonBodyView>(player);
 
             var audioSource = Undo.AddComponent<AudioSource>(player);
             audioSource.playOnAwake = false;
